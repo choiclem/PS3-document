@@ -54,6 +54,37 @@
         .drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon { border-color: var(--accent); }
         .drop-icon svg { width: 24px; height: 24px; stroke: var(--muted); transition: stroke 0.2s; }
         .drop-zone:hover .drop-icon svg, .drop-zone.drag-over .drop-icon svg { stroke: var(--accent); }
+        /* Form 5 document flies into the upload icon (looping hint animation) */
+        .drop-anim { position: relative; width: 52px; height: 52px; margin: 0 auto 20px; }
+        .drop-anim .drop-icon { margin: 0; animation: icon-catch 3.2s ease-in-out infinite; }
+        .drop-thumb {
+            position: absolute; left: 50%; top: 50%; width: 72px; height: auto;
+            border: 1px solid var(--rule); border-radius: 2px; background: #fff;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+            pointer-events: none; opacity: 0;
+            animation: doc-drop 3.2s ease-in-out infinite;
+        }
+        @keyframes doc-drop {
+            0%   { opacity: 0; transform: translate(calc(-50% + 130px), calc(-50% - 20px)) rotate(10deg) scale(1); }
+            15%  { opacity: 1; transform: translate(calc(-50% + 130px), calc(-50% - 20px)) rotate(10deg) scale(1); }
+            35%  { opacity: 1; transform: translate(calc(-50% + 130px), calc(-50% - 20px)) rotate(10deg) scale(1); }
+            70%  { opacity: 1; transform: translate(-50%, -50%) rotate(0deg) scale(0.4); }
+            80%  { opacity: 0; transform: translate(-50%, -50%) rotate(0deg) scale(0.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) rotate(0deg) scale(0.2); }
+        }
+        @keyframes icon-catch {
+            0%, 68%, 100% { transform: scale(1);    border-color: var(--rule); }
+            76%           { transform: scale(1.12); border-color: var(--accent); }
+            86%           { transform: scale(1);    border-color: var(--rule); }
+        }
+        .manual-btn {
+            width: 100%; max-width: 580px; margin-top: 14px; padding: 13px 24px;
+            background: var(--card); color: var(--ink);
+            border: 1px solid var(--rule); border-radius: 3px;
+            font-family: 'DM Mono', monospace; font-size: 0.8rem; letter-spacing: 0.08em;
+            cursor: pointer; transition: border-color 0.18s, color 0.18s;
+        }
+        .manual-btn:hover { border-color: var(--accent); color: var(--accent); }
         .drop-label { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
         .drop-label strong { display: block; font-size: 1rem; color: var(--ink); font-weight: 500; margin-bottom: 4px; }
 
@@ -145,10 +176,91 @@
 
         .ps3-hint { font-size: 0.68rem; color: var(--muted); text-align: center; margin-top: 10px; letter-spacing: 0.04em; }
 
+        /* EDIT button (top-right) + author editor modal */
+        .edit-btn {
+            position: absolute; top: 16px; right: 20px;
+            background: var(--card); border: 1px solid var(--rule); border-radius: 2px;
+            padding: 4px 10px; font-family: 'DM Mono', monospace; font-size: 0.65rem;
+            letter-spacing: 0.14em; color: var(--muted); cursor: pointer; transition: all 0.15s;
+        }
+        .edit-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(14,15,17,0.45);
+            display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+        }
+        .modal-overlay.visible { display: flex; }
+        .modal {
+            width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+            background: #fff; border: 1px solid var(--rule); border-radius: 8px;
+            padding: 28px 32px; box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+        }
+        .modal-head { display: flex; justify-content: space-between; align-items: baseline;
+            border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 6px; }
+        .modal-head h2 { font-family: 'DM Serif Display', serif; font-size: 1.3rem; }
+        .modal-close { background: none; border: none; font-size: 1.3rem; line-height: 1; color: var(--muted); cursor: pointer; }
+        .modal-close:hover { color: var(--accent); }
+        .author-row-item { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 0.85rem; }
+        .author-row-item .acc { font-size: 0.75rem; color: var(--muted); }
+        .del-btn { background: none; border: 1px solid var(--rule); border-radius: 2px; padding: 2px 8px;
+            font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); cursor: pointer; }
+        .del-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .add-grid { display: grid; grid-template-columns: 1fr 130px auto; gap: 8px; margin-top: 8px; }
+        .small-btn { padding: 8px 14px; background: var(--ink); color: var(--paper); border: none; border-radius: 3px;
+            font-family: 'DM Mono', monospace; font-size: 0.75rem; letter-spacing: 0.06em; cursor: pointer; }
+        .small-btn:hover { background: #222; }
+        .modal-hint { font-size: 0.68rem; color: var(--muted); line-height: 1.5; margin-top: 10px; }
+        .modal .ps3-btn { margin-top: 22px; }
         footer { margin-top: 64px; font-size: 0.68rem; color: var(--rule); letter-spacing: 0.08em; text-align: center; }
     </style>
 </head>
 <body>
+
+    <button type="button" class="edit-btn" onclick="openEditor()">EDIT</button>
+
+    <div class="modal-overlay" id="editor-overlay" onclick="if (event.target === this) closeEditor()">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+            <div id="pin-view">
+                <div class="modal-head">
+                    <h2>Enter PIN</h2>
+                    <button type="button" class="modal-close" onclick="closeEditor()" aria-label="Close">&times;</button>
+                </div>
+                <p class="modal-hint" style="margin: 10px 0 12px;">Editing is restricted. Enter the PIN to continue.</p>
+                <div class="add-grid" style="grid-template-columns: 1fr auto;">
+                    <input type="password" id="pin-input" class="custom-input" inputmode="numeric" autocomplete="off" placeholder="PIN">
+                    <button type="button" class="small-btn" onclick="checkPin()">Unlock</button>
+                </div>
+                <p class="modal-hint" id="pin-error" style="color: var(--accent); display: none;">Incorrect PIN.</p>
+            </div>
+
+            <div id="editor-view" style="display: none;">
+            <div class="modal-head">
+                <h2 id="editor-title">Producer Statement Authors</h2>
+                <button type="button" class="modal-close" onclick="closeEditor()" aria-label="Close">&times;</button>
+            </div>
+
+            <div id="author-list"></div>
+
+            <div class="section-title">Add New Author</div>
+            <div class="add-grid">
+                <input type="text" id="new-author-name" class="custom-input" placeholder="Full name">
+                <input type="text" id="new-author-acc" class="custom-input" placeholder="Acceptance No.">
+                <button type="button" class="small-btn" onclick="addAuthor()">Add</button>
+            </div>
+            <p class="modal-hint">Changes apply to this page straight away but are lost on refresh.
+                To keep them, download the HTML below and upload it to GitHub (replace index.html).</p>
+
+            <button type="button" class="ps3-btn" onclick="downloadHtml()">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Download HTML
+            </button>
+            </div><!-- end editor-view -->
+        </div>
+    </div>
 
     <header>
         <img src="https://choiclem.github.io/PS3-document/logo.png" alt="Argus Logo" class="main-logo" id="argus-logo">
@@ -159,19 +271,24 @@
 
     <div class="drop-zone" id="drop-zone">
         <input type="file" id="pdf-upload" accept="application/pdf">
-        <div class="drop-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
-                <line x1="12" y1="12" x2="12" y2="18"/>
-                <polyline points="9 15 12 12 15 15"/>
-            </svg>
+        <div class="drop-anim">
+            <div class="drop-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="12" x2="12" y2="18"/>
+                    <polyline points="9 15 12 12 15 15"/>
+                </svg>
+            </div>
+            <img class="drop-thumb" alt="" src="data:image/jpeg;base64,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">
         </div>
         <div class="drop-label">
-            <strong>Drop ONLY form 5 consent document here</strong>
+            <strong>Drop copy of form 5 consent document here</strong>
             or click to browse files
         </div>
     </div>
+
+    <button type="button" class="manual-btn" id="manual-btn" onclick="startManual()">Write Manually for Consent Exemption</button>
 
     <div class="loading-bar" id="loading-bar">
         <div class="loading-track"><div class="loading-fill"></div></div>
@@ -243,11 +360,7 @@
         </div>
         <div class="field form-field">
             <label class="field-label" for="input-author">Producer Statement Author</label>
-            <select id="input-author" class="custom-input">
-                <option value="shawn" selected>Shawn Deysel</option>
-                <option value="charles">Charles Chang</option>
-                <option value="lodewyk">Lodewyk Venter</option>
-            </select>
+            <select id="input-author" class="custom-input"></select>
         </div>
 
         <div class="ps3-action">
@@ -265,25 +378,29 @@
     </div>
 
     <footer>
-        Designed and developed by Argus #1 - IT Specialist Clem Choi
+        Argus internal use only
         <div id="visitor-count" style="margin-top: 8px; font-size: 0.65rem; color: var(--rule); letter-spacing: 0.06em;">
             Visitors: <span id="visit-num">—</span>
         </div>
     </footer>
 
     <script>
+        // Snapshot of the untouched page, used by "Download HTML" when the file can't be re-fetched
+        const PAGE_SNAPSHOT = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-        // Visitor counter using countapi.xyz
-        fetch('https://api.countapi.xyz/hit/argus-ps3-generator/visits')
-            .then(res => res.json())
+        // Visitor counter (countapi.xyz is shut down → countapi.mileshilliard.com successor)
+        fetch('https://countapi.mileshilliard.com/api/v1/hit/argus-ps3-generator-visits')
+            .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
             .then(data => {
-                if (data && data.value) {
-                    document.getElementById('visit-num').textContent = data.value.toLocaleString();
-                }
+                const n = Number(data && data.value);
+                if (!Number.isFinite(n)) throw new Error('bad response');
+                document.getElementById('visit-num').textContent = n.toLocaleString();
             })
             .catch(() => {
-                document.getElementById('visitor-count').style.display = 'none';
+                // keep the line visible even if the counter service is unreachable
+                document.getElementById('visit-num').textContent = '—';
             });
 
         let extracted = { consent: '', address: '', legal: '', owner: '' };
@@ -291,11 +408,140 @@
         const dropZone = document.getElementById('drop-zone');
         const fileInput = document.getElementById('pdf-upload');
 
-        const PS3_AUTHORS = {
-            shawn:   { name: 'Shawn Deysel', acceptance: '127200' },
-            charles: { name: 'Charles Chang', acceptance: '127660' },
-            lodewyk: { name: 'Lodewyk Venter', acceptance: '129110' }
+        // Edited via the EDIT popup → "Download HTML" rewrites the block between these markers.
+        /* AUTHORS-START */
+        let PS3_AUTHORS = {
+            "shawn": { "name": "Shawn Deysel", "acceptance": "127200" },
+            "charles": { "name": "Charles Chang", "acceptance": "127660" },
+            "lodewyk": { "name": "Lodewyk Venter", "acceptance": "129110" }
         };
+        /* AUTHORS-END */
+
+        function fillAuthorSelect() {
+            const sel = document.getElementById('input-author');
+            const prev = sel.value;
+            sel.innerHTML = '';
+            for (const [key, a] of Object.entries(PS3_AUTHORS)) {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = a.name;
+                sel.appendChild(opt);
+            }
+            if (prev && PS3_AUTHORS[prev]) sel.value = prev;
+        }
+        fillAuthorSelect();
+
+        // ---- Author editor popup ----
+        // Simple PIN gate — stops casual edits only (anyone can read the PIN in the page source)
+        const EDIT_PIN = '1234';
+        let editorUnlocked = false;
+
+        function openEditor() {
+            document.getElementById('editor-overlay').classList.add('visible');
+            showEditorView(editorUnlocked);
+        }
+        function showEditorView(unlocked) {
+            document.getElementById('pin-view').style.display = unlocked ? 'none' : 'block';
+            document.getElementById('editor-view').style.display = unlocked ? 'block' : 'none';
+            if (unlocked) {
+                renderAuthorList();
+                document.getElementById('new-author-name').focus();
+            } else {
+                const pin = document.getElementById('pin-input');
+                pin.value = '';
+                document.getElementById('pin-error').style.display = 'none';
+                pin.focus();
+            }
+        }
+        function checkPin() {
+            const pin = document.getElementById('pin-input');
+            if (pin.value === EDIT_PIN) {
+                editorUnlocked = true;   // stays unlocked until the page is reloaded
+                showEditorView(true);
+            } else {
+                document.getElementById('pin-error').style.display = 'block';
+                pin.value = '';
+                pin.focus();
+            }
+        }
+        document.getElementById('pin-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPin(); });
+        function closeEditor() {
+            document.getElementById('editor-overlay').classList.remove('visible');
+        }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditor(); });
+
+        function renderAuthorList() {
+            const list = document.getElementById('author-list');
+            list.innerHTML = '';
+            const entries = Object.entries(PS3_AUTHORS);
+            for (const [key, a] of entries) {
+                const row = document.createElement('div');
+                row.className = 'author-row-item';
+                const name = document.createElement('span'); name.textContent = a.name;
+                const acc = document.createElement('span'); acc.className = 'acc'; acc.textContent = 'No. ' + a.acceptance;
+                const del = document.createElement('button');
+                del.type = 'button'; del.className = 'del-btn'; del.textContent = 'remove';
+                del.disabled = entries.length <= 1;
+                del.addEventListener('click', () => {
+                    if (!confirm(`Remove ${a.name}?`)) return;
+                    delete PS3_AUTHORS[key];
+                    fillAuthorSelect();
+                    renderAuthorList();
+                });
+                row.append(name, acc, del);
+                list.appendChild(row);
+            }
+        }
+
+        function addAuthor() {
+            const nameEl = document.getElementById('new-author-name');
+            const accEl = document.getElementById('new-author-acc');
+            const name = nameEl.value.trim().replace(/\s+/g, ' ');
+            const acceptance = accEl.value.trim();
+            if (!name || !acceptance) { alert('Enter both the name and the acceptance number.'); return; }
+            if (Object.values(PS3_AUTHORS).some(a => a.name.toLowerCase() === name.toLowerCase())) {
+                alert(`${name} is already in the list.`); return;
+            }
+            let base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'author';
+            let key = base, i = 2;
+            while (PS3_AUTHORS[key]) key = base + '-' + i++;
+            PS3_AUTHORS[key] = { name, acceptance };
+            fillAuthorSelect();
+            renderAuthorList();
+            nameEl.value = ''; accEl.value = '';
+            nameEl.focus();
+        }
+        ['new-author-name', 'new-author-acc'].forEach(id =>
+            document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') addAuthor(); }));
+
+        async function downloadHtml() {
+            // Prefer the real file from the server; fall back to the load-time snapshot (e.g. file://)
+            let src = null;
+            if (/^https?:/.test(location.protocol)) {
+                try {
+                    const res = await fetch(location.href, { cache: 'no-store' });
+                    if (res.ok) src = await res.text();
+                } catch (_) { /* use snapshot */ }
+            }
+            const START = '/* AUTHORS' + '-START */', END = '/* AUTHORS' + '-END */';
+            if (!src || src.indexOf(START) < 0) src = PAGE_SNAPSHOT;
+            const a = src.indexOf(START), b = src.indexOf(END);
+            if (a < 0 || b < a) { alert('Could not find the author list in the page source.'); return; }
+
+            const lines = Object.entries(PS3_AUTHORS).map(([k, v]) =>
+                `            ${JSON.stringify(k)}: { "name": ${JSON.stringify(v.name)}, "acceptance": ${JSON.stringify(v.acceptance)} }`);
+            const block = START + '\n        let PS3_AUTHORS = {\n' + lines.join(',\n') + '\n        };\n        ';
+            const out = src.slice(0, a) + block.replace(/</g, '\\u003c') + src.slice(b);
+
+            const blob = new Blob([out], { type: 'text/html' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'index.html';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+        }
 
         // Automatically update System and Type based on Standard selection
         document.getElementById('input-standard').addEventListener('change', function(e) {
@@ -320,7 +566,11 @@
             const file = e.dataTransfer.files[0];
             if (file && file.type === 'application/pdf') handleFile(file);
         });
-        fileInput.addEventListener('change', (e) => { const file = e.target.files[0]; if (file) handleFile(file); });
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+            fileInput.value = ''; // allow re-selecting the same file
+        });
 
         function handleFile(file) {
             document.getElementById('loading-bar').classList.add('visible');
@@ -548,50 +798,55 @@
                 }
             }
 
-            setValue('val-consent', extracted.consent, isOcr);
-            setValue('val-owner',   extracted.owner,   isOcr);
-            setValue('val-address', extracted.address, isOcr);
-            setValue('val-legal',   extracted.legal,   isOcr);
+            setValue('val-consent', extracted.consent);
+            setValue('val-owner',   extracted.owner);
+            setValue('val-address', extracted.address);
+            setValue('val-legal',   extracted.legal);
 
-            const todayISO = new Date().toISOString().split('T')[0];
-            document.getElementById('input-date').value = todayISO;
+            // Local date (toISOString() is UTC → gives yesterday in NZ before 1pm)
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            document.getElementById('input-date').value =
+                `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
             document.getElementById('loading-bar').classList.remove('visible');
             document.getElementById('results').classList.add('visible');
         }
 
+        // Manual input: skip the PDF and fill every field by hand
+        function startManual() {
+            extracted = { consent: '', address: '', legal: '', owner: '' };
+            ocrPreviewDataUrl = null;
+            document.getElementById('file-name-display').textContent = 'Write manually';
+            parseAndDisplay('', null, false);
+            document.getElementById('val-consent').querySelector('input').focus();
+        }
+
         const FIELD_KEYS = { 'val-consent': 'consent', 'val-owner': 'owner', 'val-address': 'address', 'val-legal': 'legal' };
 
-        function setValue(id, value, editable) {
+        function setValue(id, value) {
             const el = document.getElementById(id);
-            if (editable) {
-                // OCR result → editable input so misreads can be corrected before PS3 creation
-                const key = FIELD_KEYS[id];
-                el.className = 'field-value';
-                el.innerHTML = '';
-                const wrap = document.createElement('div');
-                wrap.style.cssText = 'display:flex; gap:8px; align-items:center;';
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.className = 'custom-input';
-                input.value = value || '';
-                input.placeholder = 'Not found — enter manually';
-                input.addEventListener('input', () => { extracted[key] = input.value.trim(); });
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'copy-btn';
-                btn.textContent = 'copy';
-                btn.addEventListener('click', () => copyVal(btn, input.value));
-                wrap.appendChild(input);
-                wrap.appendChild(btn);
-                el.appendChild(wrap);
-            } else if (value) {
-                el.className = 'field-value';
-                el.innerHTML = value + `<button class="copy-btn" onclick="copyVal(this,'${value.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">copy</button>`;
-            } else {
-                el.className = 'field-value not-found';
-                el.textContent = 'Not found';
-            }
+            // Always editable so extraction errors (OCR or text layer) can be fixed before PS3 creation.
+            // Values are set via input.value (no innerHTML) so PDF text can't inject markup.
+            const key = FIELD_KEYS[id];
+            el.className = 'field-value';
+            el.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.style.cssText = 'display:flex; gap:8px; align-items:center;';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'custom-input';
+            input.value = value || '';
+            input.placeholder = 'Not found — enter manually';
+            input.addEventListener('input', () => { extracted[key] = input.value.trim(); });
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'copy-btn';
+            btn.textContent = 'copy';
+            btn.addEventListener('click', () => copyVal(btn, input.value));
+            wrap.appendChild(input);
+            wrap.appendChild(btn);
+            el.appendChild(wrap);
         }
 
         function copyVal(btn, text) {
@@ -824,6 +1079,7 @@
       <div class="footer-web">www.argusfire.co.nz</div>
     </div>
   </div>
+</div><!-- end footer -->
 </div><!-- end page-wrap -->
 
 <script>
@@ -922,7 +1178,10 @@
                     dateStr = '<span class="placeholder">"Date"</span>';
                 }
 
-                const html = buildPS3Html(eConsent, eOwner, eAddress, eLegal, dateStr, eJob, eContractor, eStandard, eSystem, eType, docTitle, PS3_AUTHORS[document.getElementById('input-author').value] || PS3_AUTHORS.shawn);
+                const html = buildPS3Html(eConsent, eOwner, eAddress, eLegal, dateStr, eJob, eContractor, eStandard, eSystem, eType, docTitle, (() => {
+                    const a = PS3_AUTHORS[document.getElementById('input-author').value] || Object.values(PS3_AUTHORS)[0];
+                    return { name: e(a.name), acceptance: e(a.acceptance) };
+                })());
                 
                 const win = window.open('', '_blank');
                 if (win) {
